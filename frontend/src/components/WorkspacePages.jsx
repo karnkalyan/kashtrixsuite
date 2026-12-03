@@ -1360,11 +1360,29 @@ export function Streaming({ data, submit, remove, mutate, onUpgrade, navigate })
     data.settings?.stream_volume !== undefined && data.settings?.stream_volume !== ''
   ));
 
+  const [bwHistory, setBwHistory] = useState({});
+
   useEffect(() => {
     const hasCustom = data.settings?.stream_volume !== undefined && data.settings?.stream_volume !== '';
     setStreamVolCustom(hasCustom);
     setStreamVol(hasCustom ? Number(data.settings.stream_volume) : masterVol);
   }, [data.settings?.stream_volume, masterVol]);
+
+  useEffect(() => {
+    const telMap = data.engine?.output_telemetry || {};
+    const keys = Object.keys(telMap);
+    if (!keys.length) return;
+    setBwHistory(prev => {
+      const next = { ...prev };
+      keys.forEach(k => {
+        const val = Number(telMap[k]?.bitrate_kbps || 0);
+        const arr = Array.isArray(prev[k]) ? prev[k].slice(-29) : [];
+        arr.push(val);
+        next[k] = arr;
+      });
+      return next;
+    });
+  }, [data.engine?.output_telemetry]);
 
   const getProtocolDefaultUrl = (proto) => {
     if (proto === 'youtube') return 'rtmps://a.rtmps.youtube.com/live2/';
@@ -1495,6 +1513,8 @@ export function Streaming({ data, submit, remove, mutate, onUpgrade, navigate })
                 outCfg = o.config_json ? JSON.parse(o.config_json) : {};
               } catch {}
               const outErr = data.engine?.output_errors?.[String(o.id)] || data.engine?.output_errors?.[o.id];
+              const tel = data.engine?.output_telemetry?.[String(o.id)] || data.engine?.output_telemetry?.[o.id] || null;
+              const isRunning = data.engine?.outputs?.[o.id] === 'running' || data.engine?.outputs?.[String(o.id)] === 'running';
               return (
                 <div key={o.id} className="destination">
                   <div className={'destination-icon ' + o.protocol}><Radio size={16} /></div>
@@ -1511,8 +1531,27 @@ export function Streaming({ data, submit, remove, mutate, onUpgrade, navigate })
                       {o.protocol === 'srt' && <Pill color="blue">SRT {o.stream_mode || 'caller'} • {o.latency_ms || 120}ms</Pill>}
                       {o.protocol === 'udp' && <Pill color="blue">PKT {o.pkt_size || 1316}B • TTL {o.ttl || 64}</Pill>}
                       {o.protocol === 'hls' && <Pill color="blue">SEG {o.hls_segment_sec || 2}s × {o.hls_window_size || 6}</Pill>}
-                      <span>{ru(data.engine?.outputs?.[o.id])}</span>
+                      <Pill color={isRunning ? 'green' : 'muted'}>{ru(data.engine?.outputs?.[o.id])}</Pill>
                     </div>
+                    {tel && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6, fontSize: 11, color: '#94a3b8' }}>
+                        <span style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(148,163,184,0.2)', borderRadius: 4, padding: '2px 6px' }}>
+                          Codec: <strong style={{ color: '#e2e8f0' }}>{tel.video_codec || 'h264'}</strong> / {tel.audio_codec || 'aac'} ({tel.container || 'mpegts'})
+                        </span>
+                        <span style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(148,163,184,0.2)', borderRadius: 4, padding: '2px 6px' }}>
+                          Video: <strong style={{ color: '#e2e8f0' }}>{tel.resolution || 'source'}</strong> @ {tel.live_fps ? `${tel.live_fps} fps` : `${tel.fps || 'source'} fps`}
+                        </span>
+                        <span style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(148,163,184,0.2)', borderRadius: 4, padding: '2px 6px' }}>
+                          Bitrate: <strong style={{ color: tel.bitrate_kbps > 0 ? '#34d399' : '#94a3b8' }}>{tel.bitrate_kbps > 0 ? `${tel.bitrate_kbps.toFixed(0)} kbps` : (isRunning ? 'measuring...' : '0 kbps')}</strong>
+                          {tel.target_bitrate ? ` / target ${tel.target_bitrate}` : ''}
+                        </span>
+                        {tel.speed && (
+                          <span style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(148,163,184,0.2)', borderRadius: 4, padding: '2px 6px' }}>
+                            Speed: <strong style={{ color: '#38bdf8' }}>{tel.speed}</strong>{tel.time ? ` • ${tel.time}` : ''}
+                          </span>
+                        )}
+                      </div>
+                    )}
                     {outErr && (
                       <small style={{ color: '#f87171', display: 'block', marginTop: 4 }}>
                         Relay error: {outErr}
@@ -1552,6 +1591,71 @@ export function Streaming({ data, submit, remove, mutate, onUpgrade, navigate })
             })}
             {!(data.outputs || []).length && <Empty text="No destinations configured. Add RTMP, RTMPS, SRT, UDP or social outputs on the right." />}
           </div>
+          {(data.outputs || []).length > 0 && (
+            <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid rgba(148,163,184,0.16)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <strong style={{ fontSize: 13 }}>Live Streaming Bandwidth &amp; Relay Logs</strong>
+                <small style={{ color: '#94a3b8' }}>Real-time bitrate (kbps), codec telemetry &amp; FFmpeg relay output</small>
+              </div>
+              <div style={{ display: 'grid', gap: 12 }}>
+                {(data.outputs || []).map(o => {
+                  const key = String(o.id);
+                  const tel = data.engine?.output_telemetry?.[key] || data.engine?.output_telemetry?.[o.id] || {};
+                  const hist = bwHistory[key] || [Number(tel.bitrate_kbps || 0)];
+                  const maxVal = Math.max(1000, ...hist, 500);
+                  const w = 420;
+                  const h = 76;
+                  const pts = hist.map((v, idx) => {
+                    const x = hist.length <= 1 ? w : (idx / (hist.length - 1)) * w;
+                    const y = h - Math.max(2, Math.min(h - 4, (v / maxVal) * (h - 10)));
+                    return `${x.toFixed(1)},${y.toFixed(1)}`;
+                  }).join(' ');
+                  const areaPts = `0,${h} ${pts} ${w},${h}`;
+                  const stateStr = data.engine?.outputs?.[o.id] || data.engine?.outputs?.[key] || 'stopped';
+                  const logs = Array.isArray(tel.recent_logs) ? tel.recent_logs : [];
+                  return (
+                    <div key={o.id} style={{ background: 'rgba(15,23,42,0.55)', border: '1px solid rgba(148,163,184,0.18)', borderRadius: 8, padding: 12 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <strong style={{ fontSize: 12 }}>{o.name}</strong>
+                          <Pill color={stateStr === 'running' ? 'green' : 'muted'}>{stateStr.toUpperCase()}</Pill>
+                          <span style={{ fontSize: 11, color: '#94a3b8' }}>
+                            {tel.video_codec || 'h264'} / {tel.audio_codec || 'aac'} • {tel.resolution || 'source'} • {tel.container || 'mpegts'}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 12, fontFamily: 'monospace', color: '#34d399' }}>
+                          {Number(tel.bitrate_kbps || 0).toFixed(0)} kbps
+                          {tel.live_fps ? ` • ${tel.live_fps} fps` : ''}
+                          {tel.speed ? ` • ${tel.speed}` : ''}
+                        </div>
+                      </div>
+                      <div style={{ background: 'rgba(2,6,23,0.65)', borderRadius: 6, padding: '6px 8px', marginBottom: 8 }}>
+                        <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: 76, display: 'block' }} preserveAspectRatio="none">
+                          <line x1="0" y1={h * 0.25} x2={w} y2={h * 0.25} stroke="rgba(148,163,184,0.12)" strokeDasharray="3,3" />
+                          <line x1="0" y1={h * 0.5} x2={w} y2={h * 0.5} stroke="rgba(148,163,184,0.12)" strokeDasharray="3,3" />
+                          <line x1="0" y1={h * 0.75} x2={w} y2={h * 0.75} stroke="rgba(148,163,184,0.12)" strokeDasharray="3,3" />
+                          <polygon points={areaPts} fill="rgba(52,211,153,0.16)" />
+                          <polyline fill="none" stroke="#34d399" strokeWidth="2" points={pts} />
+                        </svg>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#64748b', marginTop: 2 }}>
+                          <span>-30s</span>
+                          <span>Peak: {Math.max(...hist).toFixed(0)} kbps • Target: {tel.target_bitrate || data.settings?.video_bitrate || '4500k'}</span>
+                          <span>Live</span>
+                        </div>
+                      </div>
+                      <div style={{ background: '#020617', border: '1px solid rgba(148,163,184,0.14)', borderRadius: 6, padding: 8, maxHeight: 110, overflowY: 'auto', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 10.5, lineHeight: 1.45, color: '#cbd5e1' }}>
+                        {logs.length > 0 ? logs.map((line, i) => (
+                          <div key={i} style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>{line}</div>
+                        )) : (
+                          <div style={{ color: '#64748b' }}>Waiting for FFmpeg relay logs ({stateStr})...</div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </Card>
 
         <Card title={editing ? 'Edit destination & protocol parameters' : 'Add a destination'} desc={`Remaining slots on ${data.subscription?.plan_name}: ${Math.max(0, maxOutputs - (data.outputs || []).length)} of ${maxOutputs}`}>

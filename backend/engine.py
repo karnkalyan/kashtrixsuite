@@ -164,6 +164,7 @@ class BroadcastEngine:
             'encoder_pid': None,
             'uptime_sec': 0,
             'outputs': {},
+            'output_telemetry': {},
             'dry_run': DRY_RUN,
         }
 
@@ -1145,12 +1146,75 @@ class BroadcastEngine:
         except OSError:
             return ''
 
+    def _read_relay_telemetry(self, out, settings: dict) -> dict:
+        cfg = {}
+        raw_cfg = getattr(out, 'config_json', None)
+        if raw_cfg:
+            try:
+                cfg = json.loads(raw_cfg) if isinstance(raw_cfg, str) else dict(raw_cfg)
+            except (ValueError, TypeError):
+                cfg = {}
+        is_custom = bool(cfg.get('custom_encoding'))
+        res = (cfg.get('resolution') if is_custom and cfg.get('resolution') not in (None, '', 'source') else None) or settings.get('resolution', '1080p')
+        fps_str = (cfg.get('fps') if is_custom and cfg.get('fps') not in (None, '', 'source') else None) or settings.get('fps', '25')
+        target_br = (cfg.get('video_bitrate') if is_custom and cfg.get('video_bitrate') else None) or settings.get('video_bitrate', '4500k')
+        audio_br = (cfg.get('audio_bitrate') if is_custom and cfg.get('audio_bitrate') else None) or settings.get('audio_bitrate', '128k')
+        container = 'FLV' if out.protocol in ('rtmp', 'youtube', 'facebook') else ('HLS' if out.protocol == 'hls' else 'MPEG-TS')
+        vcodec = 'H.264 (Transcode)' if is_custom else ('HLS Origin' if out.protocol == 'hls' else 'H.264 (Pass-through)')
+        acodec = f'AAC {audio_br}'
+
+        bitrate_kbps = 0.0
+        live_fps = 0.0
+        speed = ''
+        elapsed = ''
+        recent_logs: list[str] = []
+        log_path = self.cg_dir.parent.parent / f'relay_{self.tenant_id}_{out.id}.log'
+        if log_path.exists():
+            try:
+                with open(log_path, 'rb') as fp:
+                    fp.seek(0, os.SEEK_END)
+                    size = fp.tell()
+                    fp.seek(max(0, size - 4096))
+                    chunk = fp.read().decode('utf-8', errors='ignore')
+                raw_lines = [ln.strip() for ln in re.split(r'[\r\n]+', chunk) if ln.strip()]
+                recent_logs = raw_lines[-6:]
+                for ln in reversed(raw_lines):
+                    bm = re.search(r'bitrate=\s*([0-9.]+)\s*kbits/s', ln)
+                    if bm:
+                        bitrate_kbps = float(bm.group(1))
+                        fm = re.search(r'fps=\s*([0-9.]+)', ln)
+                        sm = re.search(r'speed=\s*([0-9.]+x)', ln)
+                        tm = re.search(r'time=\s*([0-9:.]+)', ln)
+                        if fm:
+                            live_fps = float(fm.group(1))
+                        if sm:
+                            speed = sm.group(1)
+                        if tm:
+                            elapsed = tm.group(1)
+                        break
+            except OSError:
+                pass
+
+        return {
+            'video_codec': vcodec,
+            'audio_codec': acodec,
+            'resolution': res,
+            'fps': fps_str,
+            'target_bitrate': target_br,
+            'container': container,
+            'bitrate_kbps': bitrate_kbps,
+            'live_fps': live_fps,
+            'speed': speed,
+            'time': elapsed,
+            'recent_logs': recent_logs,
+        }
+
     def relay_args(self, out, ent: dict | None = None, settings: dict | None = None):
         target_url = self._build_output_target(out)
         is_rtmp_family = out.protocol in ('rtmp', 'youtube', 'facebook')
 
         args = [
-            FFMPEG_BIN, '-hide_banner', '-loglevel', 'warning', '-nostdin',
+            FFMPEG_BIN, '-hide_banner', '-loglevel', 'warning', '-stats', '-stats_period', '2', '-nostdin',
             '-fflags', '+genpts',
         ]
         if SOURCE.startswith('rtsp://'):
@@ -1288,6 +1352,10 @@ class BroadcastEngine:
             str(x.id): self.relay_errors.get(x.id, '')
             for x in outs
             if self.relay_errors.get(x.id)
+        }
+        self.status['output_telemetry'] = {
+            str(x.id): self._read_relay_telemetry(x, cfg_settings)
+            for x in outs
         }
 
     def tick(self):
