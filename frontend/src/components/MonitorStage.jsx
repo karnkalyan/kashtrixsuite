@@ -544,12 +544,14 @@ export function CustomBroadcastHlsPlayer({ data, onSwitchDirect }) {
         onClick={togglePlay}
       />
 
-      {/* Real-time 16:9 Broadcast CG Graphics Overlay Plane synced with Live Output */}
-      <div className="stage-cg-overlay-plane">
-        {activeLayers.map(layer =>
-          renderCgOverlayBox(layer, data.server_time, { cgContent: data.cg_content })
-        )}
-      </div>
+      {/* Only render client-side CG overlay plane in dry-run simulation; live HLS already has FFmpeg-burned CG */}
+      {Boolean(data.engine?.dry_run) && (
+        <div className="stage-cg-overlay-plane">
+          {activeLayers.map(layer =>
+            renderCgOverlayBox(layer, data.server_time, { cgContent: data.cg_content })
+          )}
+        </div>
+      )}
 
       {/* Standby / Reconnect Slate */}
       {data?.settings?.scan_mode === 'interlaced' && !streamError && (
