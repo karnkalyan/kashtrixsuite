@@ -28,6 +28,9 @@ export function LiveVideoSurface({ data, allowFallbackMedia = true, showAudioTog
       const found = (data.media || []).find(m => m.id === engineId);
       if (found) return found;
     }
+    if (data.engine?.source === 'waiting' || (data.engine?.state === 'on_air' && !engineId)) {
+      return null;
+    }
     if (allowFallbackMedia) {
       const firstPl = (data.playlist_items || [])[0];
       if (firstPl) {
@@ -38,7 +41,7 @@ export function LiveVideoSurface({ data, allowFallbackMedia = true, showAudioTog
       if (firstVid) return firstVid;
     }
     return null;
-  }, [data.engine?.media_id, data.media, data.playlist_items, allowFallbackMedia]);
+  }, [data.engine?.media_id, data.engine?.source, data.engine?.state, data.media, data.playlist_items, allowFallbackMedia]);
 
   const isRunning = data.engine?.state === 'on_air' || data.engine?.state === 'preview';
   const isPausedOrStopped = data.engine?.state === 'paused' || data.engine?.state === 'stopped';
