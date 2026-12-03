@@ -517,7 +517,13 @@ class BroadcastEngine:
             if m and m.tenant_id == self.tenant_id:
                 return 'manual-' + str(m.id), m, 'manual'
         if self.waiting_signal:
-            return 'waiting-signal', None, 'waiting'
+            base = int(self.settings(db).get('base_playlist', '0'))
+            pl_obj = db.playlist.find_unique(where={'id': base}) if base else None
+            if pl_obj and bool(pl_obj.loop):
+                self.waiting_signal = False
+                self.index = 0
+            else:
+                return 'waiting-signal', None, 'waiting'
         base = int(self.settings(db).get('base_playlist', '0'))
         pid = base
         items = db.playlistitem.find_many(
@@ -939,15 +945,19 @@ class BroadcastEngine:
                 self.running = True
                 self.request_restart = True
         elif action == 'start':
+            was_waiting = self.waiting_signal
+            self.waiting_signal = False
             if self.paused:
                 self.paused = False
                 self.media_started = time.monotonic()
                 self.running = True
                 self.status['state'] = 'preview' if DRY_RUN else 'on_air'
-            elif not self.running:
+            elif not self.running or was_waiting:
                 self.running = True
                 self.manual_media = None
                 self.live_input_id = None
+                if was_waiting:
+                    self.index = 0
                 self.request_restart = True
             else:
                 self.running = True
@@ -956,15 +966,20 @@ class BroadcastEngine:
                     self.live_input_id = None
                     self.request_restart = True
         elif action == 'auto':
+            was_waiting = self.waiting_signal
+            self.waiting_signal = False
             self.running = True
             self.paused = False
-            if self.manual_media is not None or self.live_input_id is not None or not self.selector:
+            if self.manual_media is not None or self.live_input_id is not None or not self.selector or was_waiting:
                 self.manual_media = None
                 self.live_input_id = None
+                if was_waiting:
+                    self.index = 0
                 self.request_restart = True
         elif action == 'take':
             if media_id is None:
                 raise ValueError('Select media')
+            self.waiting_signal = False
             self.running = True
             self.paused = False
             self.live_input_id = None
@@ -992,12 +1007,14 @@ class BroadcastEngine:
         elif action == 'take_input':
             if media_id is None:
                 raise ValueError('Select live input stream')
+            self.waiting_signal = False
             self.running = True
             self.paused = False
             self.manual_media = None
             self.live_input_id = int(media_id)
             self.request_restart = True
         elif action == 'stop_input':
+            self.waiting_signal = False
             self.live_input_id = None
             self.paused = False
             self.request_restart = True

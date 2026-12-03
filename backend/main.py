@@ -2418,7 +2418,9 @@ async def create_resource(resource: str, req: Request, user: User = Depends(curr
         scheduler_service.sync_schedule(obj.id)
         ws_event = 'schedule.created'
     elif resource in ('playlists', 'playlist_items'):
-        if not engine.current_media:
+        if not engine.current_media or engine.waiting_signal:
+            engine.waiting_signal = False
+            engine.index = 0
             engine.request_restart = True
         ws_event = 'playlist.updated'
     elif resource == 'cg_templates':
@@ -2467,7 +2469,9 @@ async def update_resource(resource: str, item_id: int, req: Request, user: User 
         scheduler_service.sync_schedule(item_id)
         ws_event = 'schedule.updated'
     elif resource in ('playlists', 'playlist_items'):
-        if not engine.current_media:
+        if not engine.current_media or engine.waiting_signal:
+            engine.waiting_signal = False
+            engine.index = 0
             engine.request_restart = True
         ws_event = 'playlist.updated'
     elif resource == 'cg':
