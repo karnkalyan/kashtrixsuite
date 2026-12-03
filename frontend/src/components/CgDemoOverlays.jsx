@@ -1987,6 +1987,349 @@ export function HebronTickerBarOverlay({ layer, extraProps = {} }) {
   );
 }
 
+const PARADISE_LOGO_SRC = '/cgdemo/paradise/paradise-tv-logo.png';
+
+export function ParadiseLogoBugOverlay({ layer, extraProps = {} }) {
+  const wrapRef = useRef(null);
+  const scale = use16x9Scale(wrapRef);
+
+  const rx = Number(layer?.position_x ?? layer?.ref_x ?? 1610);
+  const ry = Number(layer?.position_y ?? layer?.ref_y ?? 24);
+  const rw = Number(layer?.width ?? 270);
+  const rh = Number(layer?.height ?? 104);
+  const leftPct = Math.max(0, Math.min(88, (rx / 1920) * 100));
+  const topPct = Math.max(0, Math.min(88, (ry / 1080) * 100));
+
+  return (
+    <div
+      ref={wrapRef}
+      className={`cgdemo-16x9-slot paradise-logo-slot ${extraProps.className || ''}`}
+      onMouseDown={extraProps.onMouseDown}
+      style={{
+        position: 'absolute',
+        left: `${leftPct}%`,
+        top: `${topPct}%`,
+        width: `${(rw / 1920) * 100}%`,
+        height: `${(rh / 1080) * 100}%`,
+        zIndex: Number(layer?.z_index || 72) + (extraProps.zBoost || 0),
+        opacity: layer?.opacity ?? 0.98,
+        ...extraProps.style
+      }}
+    >
+      {extraProps.headerBadge}
+      <div
+        className="paradise-liquid-bug"
+        style={{
+          width: `${rw}px`,
+          height: `${rh}px`,
+          transform: `scale(${scale})`,
+          transformOrigin: 'top left'
+        }}
+      >
+        <div className="hebron-glass-sheen" />
+        <img src={PARADISE_LOGO_SRC} alt="Paradise TV HD" className="paradise-bug-img" />
+      </div>
+      {extraProps.resizeHandle}
+    </div>
+  );
+}
+
+export function ParadiseBreakingBarOverlay({ layer, extraProps = {} }) {
+  const wrapRef = useRef(null);
+  const scale = use16x9Scale(wrapRef);
+  const headlines = useMemo(
+    () =>
+      extractHeadlines(
+        layer,
+        [
+          'PARADISE TV BREAKING: Stories of Land, Culture & Life Live From Our Studio Desk',
+          'National Cultural & Heritage Summit Opens With Live Broadcast Coverage',
+          'Paradise Exclusive: Regional Infrastructure & Clean Energy Pact Signed'
+        ],
+        extraProps.cgContent
+      ),
+    [layer?.text, layer?.subtext, layer?.content_id, extraProps.cgContent]
+  );
+
+  const [idx, setIdx] = useState(0);
+  const [cycle, setCycle] = useState(0);
+  const [phase, setPhase] = useState('in');
+
+  useEffect(() => { setIdx(0); }, [headlines.length]);
+  useEffect(() => {
+    let tSwap;
+    const interval = setInterval(() => {
+      setPhase('out');
+      tSwap = setTimeout(() => {
+        setIdx(prev => (headlines.length > 1 ? (prev + 1) % headlines.length : 0));
+        setCycle(c => c + 1);
+        setPhase('in');
+      }, 360);
+    }, 4800);
+    return () => { clearInterval(interval); clearTimeout(tSwap); };
+  }, [headlines]);
+
+  const ry = Number(layer?.position_y ?? layer?.ref_y ?? 912);
+  const topPct = Math.max(0, Math.min(92, (ry / 1080) * 100));
+
+  return (
+    <div
+      ref={wrapRef}
+      className={`cgdemo-16x9-slot paradise-breaking-slot ${extraProps.className || ''}`}
+      onMouseDown={extraProps.onMouseDown}
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: `${topPct}%`,
+        width: '100%',
+        height: `${(92 / 1080) * 100}%`,
+        zIndex: Number(layer?.z_index || 66) + (extraProps.zBoost || 0),
+        opacity: layer?.opacity ?? 0.98,
+        ...extraProps.style
+      }}
+    >
+      {extraProps.headerBadge}
+      <div
+        className="paradise-breaking-bar"
+        style={{ width: '1920px', height: '92px', transform: `scale(${scale})`, transformOrigin: 'top left' }}
+      >
+        <div className="paradise-breaking-badge">
+          <span className="hebron-pulse-dot" />
+          <span>{layer?.subtext || 'BREAKING NEWS'}</span>
+        </div>
+        <div className={`hebron-breaking-headline phase-${phase}`}>
+          <AnimatedBroadcastText
+            key={`${idx}-${cycle}`}
+            text={headlines[idx % headlines.length]}
+            animation={layer?.animation && layer.animation !== 'slide' ? layer.animation : 'char-scale-in-out'}
+            speed={layer?.speed ? Math.max(1.2, layer.speed / 45) : 1.35}
+          />
+        </div>
+        <div className="paradise-desk-tag">PARADISE DESK</div>
+      </div>
+      {extraProps.resizeHandle}
+    </div>
+  );
+}
+
+export function ParadiseFlashBarOverlay({ layer, extraProps = {} }) {
+  const wrapRef = useRef(null);
+  const scale = use16x9Scale(wrapRef);
+  const headlines = useMemo(
+    () =>
+      extractHeadlines(
+        layer,
+        [
+          'PARADISE FLASH: Regional Tourism & Heritage Corridor Reaches Key Milestone',
+          'Community Voices Live Special Airing Tonight at 8:00 PM on Paradise TV HD'
+        ],
+        extraProps.cgContent
+      ),
+    [layer?.text, layer?.subtext, layer?.content_id, extraProps.cgContent]
+  );
+
+  const [idx, setIdx] = useState(0);
+  const [cycle, setCycle] = useState(0);
+  const [flipPhase, setFlipPhase] = useState('idle');
+
+  useEffect(() => { setIdx(0); }, [headlines.length]);
+  useEffect(() => {
+    let t1, t2;
+    const interval = setInterval(() => {
+      setFlipPhase('out');
+      t1 = setTimeout(() => {
+        setIdx(prev => (headlines.length > 1 ? (prev + 1) % headlines.length : 0));
+        setCycle(c => c + 1);
+        setFlipPhase('in');
+      }, 380);
+      t2 = setTimeout(() => setFlipPhase('idle'), 950);
+    }, 5200);
+    return () => { clearInterval(interval); clearTimeout(t1); clearTimeout(t2); };
+  }, [headlines]);
+
+  const ry = Number(layer?.position_y ?? layer?.ref_y ?? 916);
+  const topPct = Math.max(0, Math.min(92, (ry / 1080) * 100));
+
+  return (
+    <div
+      ref={wrapRef}
+      className={`cgdemo-16x9-slot paradise-flash-slot ${extraProps.className || ''}`}
+      onMouseDown={extraProps.onMouseDown}
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: `${topPct}%`,
+        width: '100%',
+        height: `${(86 / 1080) * 100}%`,
+        zIndex: Number(layer?.z_index || 65) + (extraProps.zBoost || 0),
+        opacity: layer?.opacity ?? 0.98,
+        ...extraProps.style
+      }}
+    >
+      {extraProps.headerBadge}
+      <div
+        className="paradise-flash-bar"
+        style={{ width: '1920px', height: '86px', transform: `scale(${scale})`, transformOrigin: 'top left' }}
+      >
+        <div className="paradise-flash-brand">
+          <div className="hebron-flash-label">
+            <span>⚡ {layer?.subtext || 'FLASH NEWS'}</span>
+            <div className="hebron-chevrons"><i>›</i><i>›</i><i>›</i></div>
+          </div>
+        </div>
+        <div className={`hebron-flash-stage flip-${flipPhase}`}>
+          <AnimatedBroadcastText
+            key={`${idx}-${cycle}`}
+            text={headlines[idx % headlines.length]}
+            animation={layer?.animation && layer.animation !== 'slide' ? layer.animation : 'char-scale-in-out'}
+            speed={layer?.speed ? Math.max(1.2, layer.speed / 45) : 1.35}
+          />
+        </div>
+      </div>
+      {extraProps.resizeHandle}
+    </div>
+  );
+}
+
+export function ParadiseCrawlBarOverlay({ layer, serverTime, extraProps = {} }) {
+  const wrapRef = useRef(null);
+  const scale = use16x9Scale(wrapRef);
+  const headlines = useMemo(
+    () =>
+      extractHeadlines(
+        layer,
+        [
+          'WELCOME TO PARADISE TV HD',
+          'STORIES OF LAND, CULTURE & LIFE',
+          'WATCH LIVE ON CABLE, SATELLITE & DIGITAL PLATFORMS'
+        ],
+        extraProps.cgContent
+      ),
+    [layer?.text, layer?.subtext, layer?.content_id, extraProps.cgContent]
+  );
+
+  const joinedText = headlines.join('   ◆   ');
+  const speedSec = Math.max(12, Math.min(48, Math.round(32 - ((Number(layer?.speed || 95) - 50) * 0.22))));
+  const timeStr = useMemo(() => {
+    try {
+      const dt = serverTime ? new Date(serverTime) : new Date();
+      return dt.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kathmandu', hour: '2-digit', minute: '2-digit', hour12: false });
+    } catch {
+      return '12:00';
+    }
+  }, [serverTime]);
+
+  const ry = Number(layer?.position_y ?? layer?.ref_y ?? 1026);
+  const topPct = Math.max(0, Math.min(95.5, (ry / 1080) * 100));
+
+  return (
+    <div
+      ref={wrapRef}
+      className={`cgdemo-16x9-slot paradise-crawl-slot ${extraProps.className || ''}`}
+      onMouseDown={extraProps.onMouseDown}
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: `${topPct}%`,
+        width: '100%',
+        height: `${(48 / 1080) * 100}%`,
+        zIndex: Number(layer?.z_index || 70) + (extraProps.zBoost || 0),
+        opacity: layer?.opacity ?? 0.98,
+        ...extraProps.style
+      }}
+    >
+      {extraProps.headerBadge}
+      <div
+        className="paradise-crawl-bar"
+        style={{ width: '1920px', height: '48px', transform: `scale(${scale})`, transformOrigin: 'top left' }}
+      >
+        <div className="paradise-crawl-brand-pill">
+          <span>{layer?.subtext || 'PARADISE TV'}</span>
+        </div>
+        <div className="hebron-crawl-track">
+          <div className="hebron-crawl-marquee" style={{ animationDuration: `${speedSec}s` }}>
+            <span>{joinedText}   ◆   {joinedText}   ◆   </span>
+          </div>
+        </div>
+        <div className="hebron-crawl-clock">
+          <span>LIVE</span>
+          <strong>{timeStr}</strong>
+        </div>
+      </div>
+      {extraProps.resizeHandle}
+    </div>
+  );
+}
+
+export function ParadiseTickerBarOverlay({ layer, extraProps = {} }) {
+  const wrapRef = useRef(null);
+  const scale = use16x9Scale(wrapRef);
+  const headlines = useMemo(
+    () =>
+      extractHeadlines(
+        layer,
+        [
+          'PARADISE DESK: Cultural Heritage Documentary Premieres Tonight',
+          'Agriculture & Rural Innovation Special Report Live at 7:00 PM',
+          'Weather Forecast: Clear Mountain Skies Across Major Valleys'
+        ],
+        extraProps.cgContent
+      ),
+    [layer?.text, layer?.subtext, layer?.content_id, extraProps.cgContent]
+  );
+
+  const [idx, setIdx] = useState(0);
+  const [cycle, setCycle] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => {
+      setIdx(p => (headlines.length > 1 ? (p + 1) % headlines.length : 0));
+      setCycle(c => c + 1);
+    }, 4400);
+    return () => clearInterval(t);
+  }, [headlines.length]);
+
+  const ry = Number(layer?.position_y ?? layer?.ref_y ?? 972);
+  const topPct = Math.max(0, Math.min(94, (ry / 1080) * 100));
+
+  return (
+    <div
+      ref={wrapRef}
+      className={`cgdemo-16x9-slot paradise-ticker-slot ${extraProps.className || ''}`}
+      onMouseDown={extraProps.onMouseDown}
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: `${topPct}%`,
+        width: '100%',
+        height: `${(52 / 1080) * 100}%`,
+        zIndex: Number(layer?.z_index || 69) + (extraProps.zBoost || 0),
+        opacity: layer?.opacity ?? 0.97,
+        ...extraProps.style
+      }}
+    >
+      {extraProps.headerBadge}
+      <div
+        className="paradise-ticker-bar"
+        style={{ width: '1920px', height: '52px', transform: `scale(${scale})`, transformOrigin: 'top left' }}
+      >
+        <div className="paradise-ticker-badge">
+          <span className="hebron-pulse-dot" />
+          <span>{layer?.subtext || 'HEADLINES'}</span>
+        </div>
+        <div className="hebron-ticker-text">
+          <AnimatedBroadcastText
+            key={`${idx}-${cycle}`}
+            text={headlines[idx % headlines.length]}
+            animation={layer?.animation && layer.animation !== 'slide' ? layer.animation : 'blur-slide-up'}
+            speed={1.2}
+          />
+        </div>
+      </div>
+      {extraProps.resizeHandle}
+    </div>
+  );
+}
+
 /**
  * Dispatcher that returns the specialized React CG Overlay component when a layer
  * matches one of the CG Demo / Flash News Premium / Hebron TV categories, or null if it should
@@ -2028,6 +2371,16 @@ export function renderSpecializedCgDemoComponent(layer, serverTime, extraProps =
       return <HebronCrawlBarOverlay key={layer.id || 'hebron_crawl'} layer={layer} serverTime={serverTime} extraProps={extraProps} />;
     case 'hebron_ticker':
       return <HebronTickerBarOverlay key={layer.id || 'hebron_ticker'} layer={layer} extraProps={extraProps} />;
+    case 'paradise_logo':
+      return <ParadiseLogoBugOverlay key={layer.id || 'paradise_logo'} layer={layer} extraProps={extraProps} />;
+    case 'paradise_breaking':
+      return <ParadiseBreakingBarOverlay key={layer.id || 'paradise_breaking'} layer={layer} extraProps={extraProps} />;
+    case 'paradise_flash':
+      return <ParadiseFlashBarOverlay key={layer.id || 'paradise_flash'} layer={layer} extraProps={extraProps} />;
+    case 'paradise_crawl':
+      return <ParadiseCrawlBarOverlay key={layer.id || 'paradise_crawl'} layer={layer} serverTime={serverTime} extraProps={extraProps} />;
+    case 'paradise_ticker':
+      return <ParadiseTickerBarOverlay key={layer.id || 'paradise_ticker'} layer={layer} extraProps={extraProps} />;
     default:
       return null;
   }

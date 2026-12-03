@@ -543,7 +543,7 @@ class BroadcastEngine:
                 text = re.sub(r'\s+', ' ', text).strip()
             if cat == 'clock' and c:
                 text = datetime.now(tz).strftime('%d %b %Y  %H:%M:%S %Z')
-            if cat == 'hebron_logo' and c:
+            if cat in ('hebron_logo', 'paradise_logo') and c:
                 text = ''
             if cat in ('logo', 'sponsor') and c and c.get('image_media_id'):
                 text = ''
@@ -596,7 +596,7 @@ class BroadcastEngine:
                 int(bycat[cat].get('position_y') or 0) if cat in bycat else 0,
                 int(bycat[cat].get('width') or 0) if cat in bycat else 0,
             )
-            for cat in ('logo', 'sponsor', 'hebron_logo')
+            for cat in ('logo', 'sponsor', 'hebron_logo', 'paradise_logo')
         )
         if not use_html_cg and self.graph_sig is not None and sig != self.graph_sig and self.running and not self.paused and self.proc is not None:
             self.resume_at_sec = max(0.0, time.monotonic() - self.media_started + self.seek_offset_sec)
@@ -734,7 +734,7 @@ class BroadcastEngine:
                 continue
             if cat not in bycat:
                 continue
-            if cat == 'hebron_logo':
+            if cat in ('hebron_logo', 'paradise_logo'):
                 continue
             if cat in ('logo', 'sponsor') and all_layers.get(cat, {}).get('image_media_id'):
                 continue
@@ -797,7 +797,7 @@ class BroadcastEngine:
             args += ['-filter_complex', ';'.join(graph), '-map', '[v1]']
         else:
             images = []
-            for kind in ('logo', 'sponsor', 'hebron_logo'):
+            for kind in ('logo', 'sponsor', 'hebron_logo', 'paradise_logo'):
                 c = bycat.get(kind)
                 if not c:
                     continue
@@ -805,6 +805,10 @@ class BroadcastEngine:
                     hebron_png = ROOT / 'cgdemo' / 'hebron' / 'Liquid-glass HEBRON TV logo.png'
                     if hebron_png.exists():
                         images.append((kind, hebron_png, c))
+                elif kind == 'paradise_logo':
+                    paradise_png = ROOT / 'cgdemo' / 'paradise' / 'paradise-tv-logo.png'
+                    if paradise_png.exists():
+                        images.append((kind, paradise_png, c))
                 elif c.get('image_media_id'):
                     m = db.media.find_unique(where={'id': int(c['image_media_id'])})
                     if (
@@ -820,15 +824,15 @@ class BroadcastEngine:
                 for ix, (kind, img_path, c_obj) in enumerate(images):
                     node = f'logo{ix}'
                     out = f'v{ix + 1}'
-                    target_w = round((int(c_obj.get('width') or 240) if kind == 'hebron_logo' else (270 if kind == 'logo' else 225)) * speedscale)
+                    target_w = round((int(c_obj.get('width') or 240) if kind in ('hebron_logo', 'paradise_logo') else (270 if kind == 'logo' else 225)) * speedscale)
                     graph.append(
                         f"movie=filename='{esc(img_path)}',scale={max(60, target_w)}:-1[{node}]"
                     )
-                    if kind == 'hebron_logo' and int(c_obj.get('position_x') or 0) > 0:
+                    if kind in ('hebron_logo', 'paradise_logo') and int(c_obj.get('position_x') or 0) > 0:
                         x = str(round(int(c_obj['position_x']) * speedscale))
                         y = str(round(int(c_obj.get('position_y') or 24) * speedscale))
                     else:
-                        x = 'W-w-25' if kind in ('logo', 'hebron_logo') else '25'
+                        x = 'W-w-25' if kind in ('logo', 'hebron_logo', 'paradise_logo') else '25'
                         y = '30'
                     graph.append(f'[{prev}][{node}]overlay={x}:{y}:eof_action=repeat[{out}]')
                     prev = out

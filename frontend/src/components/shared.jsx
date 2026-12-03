@@ -11,7 +11,8 @@ export const ALL_KEYS = [
   'breaking', 'flash', 'flash_premium', 'breaking_full', 'breaking_split', 'breaking_3win',
   'weather_map', 'update', 'clock', 'name_strap', 'quote', 'now_next', 'headline', 'promo',
   'music_now', 'music_credits', 'program_info', 'sponsored_by', 'live_location', 'fullscreen_alert',
-  'hebron_logo', 'hebron_breaking', 'hebron_flash', 'hebron_crawl', 'hebron_ticker'
+  'hebron_logo', 'hebron_breaking', 'hebron_flash', 'hebron_crawl', 'hebron_ticker',
+  'paradise_logo', 'paradise_breaking', 'paradise_flash', 'paradise_crawl', 'paradise_ticker'
 ];
 
 export const ALL_LABELS = {
@@ -46,7 +47,12 @@ export const ALL_LABELS = {
   hebron_breaking: 'Hebron TV Breaking News',
   hebron_flash: 'Hebron TV Flash News',
   hebron_crawl: 'Hebron TV News Crawl',
-  hebron_ticker: 'Hebron TV Headline Ticker'
+  hebron_ticker: 'Hebron TV Headline Ticker',
+  paradise_logo: 'Paradise TV HD Logo',
+  paradise_breaking: 'Paradise TV Breaking News',
+  paradise_flash: 'Paradise TV Flash News',
+  paradise_crawl: 'Paradise TV News Crawl',
+  paradise_ticker: 'Paradise TV Headline Ticker'
 };
 
 export const RES_PRESETS = {

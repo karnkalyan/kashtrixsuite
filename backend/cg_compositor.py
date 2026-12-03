@@ -28,6 +28,7 @@ log = logging.getLogger('kashtrix.cg_compositor')
 ANIMATED_CATS = {
     'ticker', 'crawl', 'clock', 'flash_premium',
     'hebron_breaking', 'hebron_flash', 'hebron_crawl', 'hebron_ticker',
+    'paradise_breaking', 'paradise_flash', 'paradise_crawl', 'paradise_ticker',
     'breaking', 'flash', 'breaking_full', 'breaking_split', 'breaking_3win',
     'logo_anim', 'live_anim',
 }

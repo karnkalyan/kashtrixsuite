@@ -10,6 +10,7 @@ STANDARD_14_CG_CATEGORIES = [
     'flash_premium', 'breaking_full', 'breaking_split', 'breaking_3win',
     'weather_map', 'logo_anim', 'live_anim',
     'hebron_logo', 'hebron_breaking', 'hebron_flash', 'hebron_crawl', 'hebron_ticker',
+    'paradise_logo', 'paradise_breaking', 'paradise_flash', 'paradise_crawl', 'paradise_ticker',
 ]
 
 MUSIC_PRO_EXTRA_CG_CATEGORIES = [
@@ -210,6 +211,7 @@ PLAN_DEFINITIONS = {
                 'flash_premium', 'breaking_full', 'breaking_split', 'breaking_3win',
                 'weather_map', 'logo_anim', 'live_anim',
                 'hebron_logo', 'hebron_breaking', 'hebron_flash', 'hebron_crawl', 'hebron_ticker',
+                'paradise_logo', 'paradise_breaking', 'paradise_flash', 'paradise_crawl', 'paradise_ticker',
             ],
             'sponsor_overlay': True,
             'cms_enabled': True,
@@ -280,6 +282,7 @@ PLAN_DEFINITIONS = {
                 'flash_premium', 'breaking_full', 'breaking_split', 'breaking_3win',
                 'weather_map', 'logo_anim', 'live_anim',
                 'hebron_logo', 'hebron_breaking', 'hebron_flash', 'hebron_crawl', 'hebron_ticker',
+                'paradise_logo', 'paradise_breaking', 'paradise_flash', 'paradise_crawl', 'paradise_ticker',
             ],
             'sponsor_overlay': True,
             'cms_enabled': True,

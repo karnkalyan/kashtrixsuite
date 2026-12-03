@@ -15,6 +15,7 @@ import { AnimatedBroadcastText } from './CgDemoOverlays';
 import { RichBroadcastEditor, isRichHtml, sanitizeBroadcastHtml, useAvailableFonts } from './RichBroadcastEditor';
 
 const CATALOG_GROUPS = [
+  { id: 'paradise', label: 'PARADISE TV CHANNEL PACK', cats: ['paradise_logo', 'paradise_breaking', 'paradise_flash', 'paradise_crawl', 'paradise_ticker'] },
   { id: 'hebron', label: 'HEBRON TV CHANNEL DEMO', cats: ['hebron_logo', 'hebron_breaking', 'hebron_flash', 'hebron_crawl', 'hebron_ticker'] },
   { id: 'branding', label: 'BRANDING & ANIMATED BUGS', cats: ['logo', 'logo_anim', 'live_anim', 'sponsor', 'sponsored_by', 'clock', 'live_location'] },
   { id: 'newsroom', label: 'BREAKING & FLASH NEWS OVERLAYS', cats: ['flash_premium', 'breaking', 'flash', 'breaking_full', 'breaking_split', 'breaking_3win', 'update', 'headline', 'fullscreen_alert'] },
@@ -95,6 +96,30 @@ function buildDefaultCompositionItems(layer) {
         font_size: 16,
         opacity: 0.95,
         animation: 'slide-up',
+        is_base: true
+      }
+    ];
+  }
+
+  if (cat === 'paradise_logo') {
+    return [
+      {
+        id: `${layer.id}_img`,
+        name: 'Paradise TV Logo',
+        type: 'Image',
+        x: baseX,
+        y: baseY,
+        width: baseW || 270,
+        height: baseH || 104,
+        start_sec: startOff,
+        duration_sec: dur,
+        color: '#f59e0b',
+        bg_color: 'transparent',
+        text_color: '#ffffff',
+        text: '/cgdemo/paradise/paradise-tv-logo.png',
+        font_size: 18,
+        opacity: 1,
+        animation: 'fade-in',
         is_base: true
       }
     ];
