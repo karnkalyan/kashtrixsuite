@@ -1990,45 +1990,50 @@ export function HebronTickerBarOverlay({ layer, extraProps = {} }) {
 const PARADISE_LOGO_SRC = '/cgdemo/paradise/paradise-tv-logo.png';
 
 export function ParadiseLogoBugOverlay({ layer, extraProps = {} }) {
-  const wrapRef = useRef(null);
-  const scale = use16x9Scale(wrapRef);
-
   const rx = Number(layer?.position_x ?? layer?.ref_x ?? 1610);
   const ry = Number(layer?.position_y ?? layer?.ref_y ?? 24);
-  const rw = Number(layer?.width ?? 270);
-  const rh = Number(layer?.height ?? 104);
-  const leftPct = Math.max(0, Math.min(88, (rx / 1920) * 100));
-  const topPct = Math.max(0, Math.min(88, (ry / 1080) * 100));
+  const rw = Number(layer?.width ?? layer?.ref_w ?? 270);
+  const rh = Number(layer?.height ?? layer?.ref_h ?? 104);
+
+  const leftPct = Math.max(0, Math.min(92, (rx / 1920) * 100));
+  const topPct = Math.max(0, Math.min(92, (ry / 1080) * 100));
+  const widthPct = Math.max(4, Math.min(100 - leftPct, (rw / 1920) * 100));
+  const heightPct = Math.max(4, Math.min(100 - topPct, (rh / 1080) * 100));
+  const logoSrc = layer?.image_media_id ? `/api/media/${layer.image_media_id}/stream` : PARADISE_LOGO_SRC;
 
   return (
     <div
-      ref={wrapRef}
       className={`cgdemo-16x9-slot paradise-logo-slot ${extraProps.className || ''}`}
       onMouseDown={extraProps.onMouseDown}
       style={{
         position: 'absolute',
         left: `${leftPct}%`,
         top: `${topPct}%`,
-        width: `${(rw / 1920) * 100}%`,
-        height: `${(rh / 1080) * 100}%`,
+        width: `${widthPct}%`,
+        height: `${heightPct}%`,
         zIndex: Number(layer?.z_index || 72) + (extraProps.zBoost || 0),
-        opacity: layer?.opacity ?? 0.98,
+        opacity: layer?.opacity ?? 1,
+        background: 'transparent',
+        border: 'none',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
         ...extraProps.style
       }}
     >
       {extraProps.headerBadge}
-      <div
-        className="paradise-liquid-bug"
+      <img
+        src={logoSrc}
+        alt={layer?.name || 'Paradise TV HD'}
         style={{
-          width: `${rw}px`,
-          height: `${rh}px`,
-          transform: `scale(${scale})`,
-          transformOrigin: 'top left'
+          width: '100%',
+          height: '100%',
+          objectFit: 'contain',
+          display: 'block',
+          filter: 'drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5))',
+          pointerEvents: 'none'
         }}
-      >
-        <div className="hebron-glass-sheen" />
-        <img src={PARADISE_LOGO_SRC} alt="Paradise TV HD" className="paradise-bug-img" />
-      </div>
+      />
       {extraProps.resizeHandle}
     </div>
   );
